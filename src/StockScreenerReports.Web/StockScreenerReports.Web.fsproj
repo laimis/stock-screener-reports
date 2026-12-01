@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>StockScreenerReports.Web.App</AssemblyName>
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
     <InvariantGlobalization>false</InvariantGlobalization>
@@ -14,14 +14,10 @@
     <PackageReference Include="Hangfire.MemoryStorage" Version="1.8.1.1" />
     <PackageReference Include="Hangfire.PostgreSql" Version="1.20.10" />
     <PackageReference Include="MathNet.Numerics" Version="6.0.0-beta1" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Cookies" Version="2.2.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="9.0.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Ply" Version="0.3.1" />
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="9.0.0" />
-    <PackageReference Include="System.Text.Encodings.Web" Version="9.0.0" />
     <PackageReference Include="TimeZoneConverter" Version="6.1.0" />
-    <PackageReference Update="FSharp.Core" Version="9.0.100" />
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
     <PackageReference Include="XPlot.Plotly" Version="4.1.0" />
   </ItemGroup>
   <ItemGroup>
