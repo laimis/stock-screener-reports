@@ -38,7 +38,7 @@ let handler : HttpHandler =
                 Storage.getJobs()
                 |> List.filter (fun job ->
                     match job.name with
-                    | AlertsJob | CountriesJob | EarningsJob | ScreenerJob | TestJob | TrendsJob -> false
+                    | CountriesJob | EarningsJob | ScreenerJob | TestJob | TrendsJob -> false
                     | CorporateActionsJob -> true)
                 |> List.filter failedJobFilter
             

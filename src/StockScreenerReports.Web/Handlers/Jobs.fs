@@ -31,8 +31,5 @@ module Jobs =
     let earnings() =
         (fun (s:Services) -> s.EarningsRun()) |> runWithLoggerAndRedirect Links.earnings
         
-    let alerts() =
-        (fun (s:Services) -> s.AlertsRun()) |> runWithLoggerAndRedirect Links.alerts
-        
     let corporateActions() =
         (fun (s:Services) -> s.CorporateActionsRun true) |> runWithLoggerAndRedirect Links.corporateActions

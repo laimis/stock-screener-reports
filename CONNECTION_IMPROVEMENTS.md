@@ -74,7 +74,6 @@ While not N+1 problems, these functions create many sequential connections:
 1. **Heavy Transaction Functions:**
    - `deleteStock` - Uses transaction (good!)
    - `deleteScreener` - Uses transaction (good!)
-   - `saveAlert` - Uses transaction (good!)
 
 2. **Functions That Could Benefit from Batching:**
    - `saveScreenerResults` - As discussed above

@@ -201,8 +201,6 @@ type ReportsConfig =
     static member includeCountryInScans countryName =
         countryName <> "United States" && countryName <> "Costa Rica"
 
-    static member sequenceAlertsEnabled = false
-
 type ScreenerResult = {
     ticker:StockTicker.T;
     company:string;
@@ -257,7 +255,6 @@ type Screener = {
     id: int;
     name: string;
     url: string;
-    generateTickerAlerts: bool;
 }
 
 type SMABreakdown =
@@ -425,7 +422,6 @@ type JobName =
     | TestJob
     | EarningsJob
     | CountriesJob
-    | AlertsJob
     | CorporateActionsJob
     
 type Job = {
@@ -443,53 +439,6 @@ type Sentiment =
     | Positive
     | Negative
     | Neutral
-
-type AlertType =
-    | IndustryAlert of string
-    | ScreenerAlert of int
-    | IndustryScreenerAlert of string * int
-    | CorporateActionAlert of string
-    | TickerScreenerAlert of ticker: string * screenerId: int * appeared: bool
-    
-type Alert =
-    {
-        date: DateTime
-        sentiment: Sentiment
-        description: string
-        strength: decimal
-        alertType: AlertType
-        acknowledged: bool
-    }
-    with
-        member this.identifier =
-            
-            let additionalInfo =
-                match this.alertType with
-                | IndustryAlert industry -> $"{nameof(IndustryAlert)}_{industry}"
-                | IndustryScreenerAlert(industry,screenerId) -> $"{nameof(IndustryScreenerAlert)}_{industry}_{screenerId}"
-                | ScreenerAlert screenerId -> $"{nameof(ScreenerAlert)}_{screenerId}"
-                | CorporateActionAlert ticker -> $"{nameof(CorporateActionAlert)}_{ticker}"
-                | TickerScreenerAlert(ticker, screenerId, appeared) -> 
-                    let action = if appeared then "appeared" else "disappeared"
-                    $"{nameof(TickerScreenerAlert)}_{ticker}_{screenerId}_{action}"
-                
-            let datePart = this.date.ToString("yyyy-MM-dd")
-            
-            $"{datePart}_{additionalInfo}"
-            
-        static member getIndustry alert =
-            match alert.alertType with
-            | IndustryAlert industry -> Some industry
-            | IndustryScreenerAlert(industry,_) -> Some industry
-            | _ -> None
-            
-        static member getScreenerId alert =
-            match alert.alertType with
-            | ScreenerAlert id -> Some id
-            | IndustryScreenerAlert(_,id) -> Some id
-            | TickerScreenerAlert(_,id,_) -> Some id
-            | _ -> None
-            
 
 type IndustrySequenceType =
     | High

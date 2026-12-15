@@ -167,84 +167,6 @@ module Dashboard =
 
             div [_class "content"] content
             
-    let private generateAlertsSection screeners alerts =
-        
-        let toSentimentSpan sentiment =
-            span [sentiment |> sentimentClass |> _class] [
-                sentiment |> sentimentText  |> str
-            ]
-            
-        let alertRowDivId (alert:Alert) = $"alert-row-{alert.identifier}"
-            
-        let mapAlertToDiv alert =
-            let industry = Alert.getIndustry alert
-            let industryNode =
-                match industry with
-                | Some i -> [generateHrefNewTab i (Links.industryLink i)]
-                | None -> []
-                
-            let screenerId = Alert.getScreenerId alert
-            let screenerNode =
-                match screenerId with
-                | Some screenerId ->
-                    let screenerName = screeners |> List.find (fun s -> s.id = screenerId) |> _.name
-                    [ generateHrefNewTab screenerName (Links.screenerResultsLink screenerId alert.date) ]
-                | None -> []
-            
-            div [ _class "columns alert-row"; alert |> alertRowDivId |> _id ] [
-                div [_class "column"] screenerNode
-                div [_class "column"] industryNode
-                div [_class "column is-two-thirds"] [
-                    alert.sentiment |> toSentimentSpan
-                    alert.description |> str
-                ]
-                div [_class "column has-text-right"] [
-                    button [
-                        _class "button is-small is-info acknowledge-button"
-                        _onclick $"acknowledgeAlert('{alert.identifier}', '{alert |> alertRowDivId}')"
-                    ] [str "Acknowledge"]
-                ]
-            ]
-            
-        let renderDateGroup (date, alertsForDate) =
-            let alertCount = List.length alertsForDate
-            
-            let identifierArrayInJavascript = alertsForDate |> List.map (fun (a:Alert) -> $"'{a.identifier}'") |> String.concat ","
-            let divIdArrayInJavascript = alertsForDate |> List.map (fun (a:Alert) -> $"'{a |> alertRowDivId}'") |> String.concat ","
-            
-            div [] [
-                div [ _class "columns" ] [
-                    div [ _class "column" ] [
-                        strong [] [date |> Utils.convertToDateString |> str]
-                        span [ _class "tag is-info ml-2" ] [alertCount |> string |> str]
-                    ]
-                    div [ _class "column has-text-right" ] [
-                       button [
-                           _class "button is-small is-info"
-                           _onclick $"acknowledgeDateAlert([{identifierArrayInJavascript}], [{divIdArrayInJavascript}])"
-                       ] [str "Acknowledge All"]
-                   ]
-                ]
-                
-                yield!
-                    alertsForDate
-                    |> List.sortByDescending (fun a -> a.sentiment, a.strength)
-                    |> List.map mapAlertToDiv
-            ]
-            
-        div [ _class "content" ] [
-        h4 [] ["Alerts" |> str]
-        yield!
-            match alerts with
-            | [] ->
-                [div [] ["No alerts" |> str]]
-            | _ ->
-                alerts
-                |> List.groupBy (fun a -> a.date)
-                |> List.sortByDescending fst
-                |> List.map renderDateGroup
-    ]
-        
     let private generateActiveIndustrySequencesSection (sequences:IndustrySequence list) =
         let toSentimentSpan sequenceType =
             let sentiment = match sequenceType with | High -> Positive | Low -> Negative
@@ -308,11 +230,9 @@ module Dashboard =
                 ])
         ]
         
-    let generateElementsToRender missedJobs screeners latestScreenerResults smaBreakdowns cycles industries upAndDowns alerts activeIndustrySequences dateRange =
+    let generateElementsToRender missedJobs screeners latestScreenerResults smaBreakdowns cycles industries upAndDowns activeIndustrySequences dateRange =
         
         let warningSection = jobAlertSection missedJobs
-        
-        let alertsSection = generateAlertsSection screeners alerts
         
         let activeIndustrySequencesSection = generateActiveIndustrySequencesSection activeIndustrySequences
 
@@ -408,7 +328,6 @@ module Dashboard =
             trendsSection
             [cyclesSection]
             [latestScreenerResults]
-            [alertsSection]
             [activeIndustrySequencesSection]
             [trendingUpAndDownIndustries]
             numberOfHitsPartial
@@ -428,7 +347,7 @@ module Dashboard =
                 |> List.filter (fun job ->
                     match job.name with
                     | EarningsJob | ScreenerJob | TrendsJob | CorporateActionsJob -> true
-                    | AlertsJob | CountriesJob -> true
+                    | CountriesJob -> true
                     | TestJob -> false)
                 |> List.filter Utils.failedJobFilter
                 
@@ -459,8 +378,6 @@ module Dashboard =
                     
             let latestScreenerResults = getLatestScreenerResults()
                 
-            let alerts = Storage.getAlerts()
-            
             let activeIndustrySequences = Storage.getActiveIndustrySequences()
             
             let cycles = SMA20 |> Storage.getIndustryCycles
@@ -471,7 +388,7 @@ module Dashboard =
                     (sma, sma |> getDailySMABreakdown dateRange)
                 )
 
-            let elementsToRender = generateElementsToRender missedJobs screeners latestScreenerResults smaBreakdowns cycles industries upAndDowns alerts activeIndustrySequences dateRange
+            let elementsToRender = generateElementsToRender missedJobs screeners latestScreenerResults smaBreakdowns cycles industries upAndDowns activeIndustrySequences dateRange
 
             (elementsToRender |> mainLayout "All Screener Trends") next ctx
       

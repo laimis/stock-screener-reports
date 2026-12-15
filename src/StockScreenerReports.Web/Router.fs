@@ -72,7 +72,6 @@ module Router =
                         route Links.jobsEarnings >=> warbler (fun _ -> Jobs.earnings())
                         route Links.jobsTrends >=> warbler (fun _ -> Jobs.trends())
                         route Links.jobsCountries >=> warbler (fun _ -> Jobs.countries())
-                        route Links.jobsAlerts >=> warbler (fun _ -> Jobs.alerts())
                         route Links.jobsCorporateActions >=> warbler (fun _ -> Jobs.corporateActions())
                         
                         // test endpoint
@@ -101,7 +100,5 @@ module Router =
                         route Links.changeStockIndustryLink >=> ScreenerManagement.changeStockIndustryHandler
 
                         route "/analysis/tickers" >=> Analysis.analyzeHandler
-                        
-                        routef "/alerts/acknowledge/%s" Alerts.acknowledgeAlertHandler
                 ]
             setStatusCode 404 >=> text "Not Found" ]

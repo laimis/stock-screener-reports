@@ -92,7 +92,7 @@ type StorageTests(output:ITestOutputHelper) =
 
         screenerName |> Storage.getScreenerByName |> should equal None
 
-        let screener = Storage.createScreener screenerName screenerUrl false
+        let screener = Storage.createScreener screenerName screenerUrl
 
         screener.id |> should be (greaterThan 0)
         screener.name |> should equal screenerName
@@ -129,7 +129,7 @@ type StorageTests(output:ITestOutputHelper) =
         let screenerName = generateScreener()
         let ticker = generateTicker()
 
-        let screener = Storage.createScreener screenerName screenerUrl false
+        let screener = Storage.createScreener screenerName screenerUrl
 
         let date = Utils.getRunDate()
 
@@ -160,7 +160,7 @@ type StorageTests(output:ITestOutputHelper) =
         let screenerName = generateScreener()
         let ticker = generateTicker()
 
-        let screener = Storage.createScreener screenerName screenerUrl false
+        let screener = Storage.createScreener screenerName screenerUrl
 
         let date = Utils.getRunDate()
 
@@ -370,46 +370,6 @@ type StorageTests(output:ITestOutputHelper) =
         savedSequences |> List.map (_.industry) |> should contain industry
         savedSequences |> List.map (_.type') |> should contain High
         savedSequences |> List.map (_.type') |> should contain Low
-        
-    [<Fact>]
-    let ``saving and getting alerts works``() =
-        
-        let alert = {
-            date = DateTime.UtcNow
-            sentiment = Positive
-            description = "this alert is great, get going on it!"
-            strength = 5m
-            acknowledged = false
-            alertType = IndustryAlert("Aluminum") 
-        }
-        
-        alert |> Storage.saveAlert |> should equal 1
-        
-        let alerts = Storage.getAlerts()
-        
-        alerts |> List.length |> should equal 1
-        
-        let savedAlert = alerts |> List.head
-        
-        savedAlert.date.Date |> should equal alert.date.Date
-        savedAlert.sentiment |> should equal alert.sentiment
-        savedAlert.description |> should equal alert.description
-        savedAlert.strength |> should equal alert.strength
-        savedAlert.acknowledged |> should equal alert.acknowledged
-        savedAlert.alertType |> should equal alert.alertType
-        
-        // saving it second time should work
-        alert |> Storage.saveAlert |> should equal 1
-        // now acknowledge it
-        let updatedAlert = { savedAlert with acknowledged = true }
-        
-        updatedAlert |> Storage.saveAlert |> should equal 1
-        
-        let updatedAlerts = Storage.getAlerts()
-        
-        updatedAlerts |> List.length |> should equal 0 // because it is acknowledged
-        
-        Storage.deleteAlert alert |> should equal 1
         
     [<Fact>]
     let ``Getting latest cycle date works``() =

@@ -212,32 +212,6 @@ CREATE TABLE industrysequencepoints
     FOREIGN KEY (sequenceid) REFERENCES industrysequences (id) ON DELETE CASCADE
 );
 
-CREATE TYPE sentiment AS ENUM ('Positive', 'Negative', 'Neutral');
-
-CREATE TABLE alerts
-(
-    id          SERIAL PRIMARY KEY,
-    identifier  TEXT      NOT NULL,
-    alerttype   TEXT      NOT NULL,
-    industry    TEXT,
-    screenerid  INTEGER,
-    date        DATE      NOT NULL,
-    sentiment   sentiment NOT NULL,
-    description TEXT      NOT NULL,
-    strength    NUMERIC   NOT NULL,
-    FOREIGN KEY (screenerid) REFERENCES screeners (id) ON DELETE CASCADE,
-    UNIQUE (identifier)
-);
-
-CREATE TABLE alert_acknowledgements
-(
-    id               SERIAL PRIMARY KEY,
-    alert_identifier TEXT    NOT NULL,
-    acknowledged     BOOLEAN NOT NULL DEFAULT false,
-    FOREIGN KEY (alert_identifier) REFERENCES alerts (identifier) ON DELETE CASCADE,
-    UNIQUE (alert_identifier)
-);
-
 -- industry cycles unique constraint should include currentdate, drop existing, and add new
 ALTER TABLE industrycycles
     DROP CONSTRAINT industrycycles_industry_days_key;
@@ -254,8 +228,8 @@ CREATE TABLE corporateactions
     UNIQUE (date, symbol, type)
 );
 
-ALTER TABLE screeners ADD COLUMN IF NOT EXISTS generatetickeralerts BOOLEAN NOT NULL DEFAULT false;
-
-ALTER TABLE alerts ADD COLUMN IF NOT EXISTS corporateactiontype TEXT NULL;
-ALTER TABLE alerts ADD COLUMN IF NOT EXISTS ticker TEXT NULL;
-ALTER TABLE alerts ADD COLUMN IF NOT EXISTS appeared BOOLEAN NULL;
+DROP TABLE IF EXISTS alert_acknowledgements;
+DROP TABLE IF EXISTS alerts;
+DROP TYPE IF EXISTS sentiment;
+ALTER TABLE screeners DROP COLUMN IF EXISTS generatetickeralerts;
+DELETE FROM jobs WHERE name = 'alertsjob';

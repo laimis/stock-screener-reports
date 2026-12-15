@@ -61,7 +61,6 @@ module Storage =
             | TestJob -> "testjob"
             | EarningsJob -> "earningsjob"
             | CountriesJob -> "countriesjob"
-            | AlertsJob -> "alertsjob"
             | CorporateActionsJob -> "corporateactionsjob"
 
     let private toJobName jobName =
@@ -71,7 +70,6 @@ module Storage =
             | "testjob" -> TestJob
             | "earningsjob" -> EarningsJob
             | "countriesjob" -> CountriesJob
-            | "alertsjob" -> AlertsJob
             | "corporateactionsjob" -> CorporateActionsJob
             | _ -> raise (System.Exception($"Unknown job name: {jobName}"))
     let private toJobStatusString status =
@@ -260,28 +258,25 @@ module Storage =
             id = reader.int "id";
             name = reader.string "name";
             url = reader.string "url";
-            generateTickerAlerts = reader.boolOrNone "generatetickeralerts" |> Option.defaultValue false;
         }
 
-    let createScreener name url generateTickerAlerts =
+    let createScreener name url =
         cnnString
             |> Sql.connect
-            |> Sql.query "INSERT INTO screeners (name,url,generatetickeralerts) VALUES (@name,@url,@generatetickeralerts) RETURNING *"
+            |> Sql.query "INSERT INTO screeners (name,url) VALUES (@name,@url) RETURNING *"
             |> Sql.parameters [
                 "@name", Sql.string name;
-                "@url", Sql.string url;
-                "@generatetickeralerts", Sql.bool generateTickerAlerts
+                "@url", Sql.string url
             ]
             |> Sql.executeRow screenerMapper
             
-    let updateScreener id name url generateTickerAlerts =
+    let updateScreener id name url =
         cnnString
         |> Sql.connect
-        |> Sql.query "UPDATE screeners SET name = @name, url = @url, generatetickeralerts = @generatetickeralerts WHERE id = @id RETURNING *"
+        |> Sql.query "UPDATE screeners SET name = @name, url = @url WHERE id = @id RETURNING *"
         |> Sql.parameters [
             "@name", Sql.string name;
             "@url", Sql.string url;
-            "@generatetickeralerts", Sql.bool generateTickerAlerts;
             "@id", Sql.int id
         ]
         |> Sql.executeRow screenerMapper
@@ -289,13 +284,13 @@ module Storage =
     let getScreeners() =
         cnnString
         |> Sql.connect
-        |> Sql.query "SELECT id,name,url,generatetickeralerts FROM screeners ORDER BY id"
+        |> Sql.query "SELECT id,name,url FROM screeners ORDER BY id"
         |> Sql.execute screenerMapper
             
     let getScreenerByName name = 
         cnnString 
         |> Sql.connect
-        |> Sql.query "SELECT id,name,url,generatetickeralerts FROM screeners WHERE name = @name"
+        |> Sql.query "SELECT id,name,url FROM screeners WHERE name = @name"
         |> Sql.parameters [ "@name", Sql.string name ]
         |> Sql.execute screenerMapper
         |> singleOrThrow "More than one screener with the same name"
@@ -303,7 +298,7 @@ module Storage =
     let getScreenerById id = 
         cnnString 
         |> Sql.connect
-        |> Sql.query "SELECT id,name,url,generatetickeralerts FROM screeners WHERE id = @id"
+        |> Sql.query "SELECT id,name,url FROM screeners WHERE id = @id"
         |> Sql.parameters [ "@id", Sql.int id ]
         |> Sql.execute screenerMapper
         |> singleOrThrow "More than one screener with the same id"
@@ -364,7 +359,7 @@ module Storage =
         let screenerOption = getScreenerByName screener.name
         match screenerOption with
             | Some screener -> screener
-            | None -> createScreener screener.name screener.url screener.generateTickerAlerts
+            | None -> createScreener screener.name screener.url
 
     let saveScreenerResults date (input:Screener,results:seq<ScreenerResult>) =
         
@@ -852,125 +847,6 @@ WHERE
         |> Sql.execute jobMapper
         
        
-    let private toSentimentString sentiment =
-        match sentiment with
-        | Positive -> "Positive"
-        | Negative -> "Negative"
-        | Neutral -> "Neutral"
-
-    let private toSentiment str =
-        match str with
-        | "Positive" -> Positive
-        | "Negative" -> Negative
-        | "Neutral" -> Neutral
-        | _ -> failwith $"Unknown sentiment: {str}"
-        
-    let saveAlert (alert:Alert) =
-        let alertSql = @"INSERT INTO alerts (identifier, alerttype, industry, screenerid, date, sentiment, description, strength, ticker, appeared)
-                     VALUES (@identifier, @alerttype, @industry, @screenerid, @date, @sentiment::sentiment, @description, @strength, @ticker, @appeared)
-                     ON CONFLICT (identifier) DO UPDATE
-                     SET alerttype = @alerttype, industry = @industry, screenerid = @screenerid,
-                         date = @date, sentiment = @sentiment::sentiment, description = @description, strength = @strength,
-                         ticker = @ticker, appeared = @appeared"
-
-        let acknowledgementSql = @"INSERT INTO alert_acknowledgements (alert_identifier, acknowledged)
-                               VALUES (@identifier, @acknowledged)
-                               ON CONFLICT (alert_identifier) DO UPDATE SET acknowledged = @acknowledged"
-                               
-        let industry =
-            match alert.alertType with
-            | IndustryAlert industry -> industry |> Sql.string
-            | IndustryScreenerAlert (industry,_) -> industry |> Sql.string
-            | _ -> Sql.dbnull
-            
-        let screenerId =
-            match alert.alertType with
-            | IndustryScreenerAlert (_,screenerId) -> screenerId |> Sql.int
-            | TickerScreenerAlert (_,screenerId,_) -> screenerId |> Sql.int
-            | _ -> Sql.dbnull
-            
-        let alertType =
-            match alert.alertType with
-            | IndustryAlert _ -> nameof(IndustryAlert)
-            | ScreenerAlert _ -> nameof(ScreenerAlert)
-            | IndustryScreenerAlert _ -> nameof(IndustryScreenerAlert)
-            | CorporateActionAlert _ -> nameof(CorporateActionAlert)
-            | TickerScreenerAlert _ -> nameof(TickerScreenerAlert)
-            
-        let ticker =
-            match alert.alertType with
-            | CorporateActionAlert ticker -> ticker |> Sql.string
-            | TickerScreenerAlert (ticker,_,_) -> ticker |> Sql.string
-            | _ -> Sql.dbnull
-            
-        let appeared =
-            match alert.alertType with
-            | TickerScreenerAlert (_,_,appeared) -> appeared |> Sql.bool
-            | _ -> Sql.dbnull
-            
-            
-        let parameters = [
-            "@industry", industry
-            "@screenerid", screenerId
-            "@identifier", alert.identifier |> Sql.string
-            "@alerttype", alertType |> Sql.string
-            "@sentiment", alert.sentiment |> toSentimentString |> Sql.string
-            "@date", alert.date |> Sql.date
-            "@description", alert.description |> Sql.string
-            "@strength", alert.strength |> Sql.decimal
-            "@acknowledged", alert.acknowledged |> Sql.bool
-            "@ticker", ticker
-            "@appeared", appeared
-        ]
-
-        cnnString
-        |> Sql.connect
-        |> Sql.executeTransaction [
-            alertSql, [parameters]
-            acknowledgementSql, [parameters]
-        ]
-        |> List.head
-
-    let getAlerts() =
-        let sql = @"SELECT a.alerttype, a.industry, a.screenerid, a.date, a.sentiment, a.description, a.strength,
-                       COALESCE(ack.acknowledged, false) AS acknowledged, a.ticker, a.appeared
-                FROM alerts a
-                LEFT JOIN alert_acknowledgements ack ON a.identifier = ack.alert_identifier
-                WHERE acknowledged = false"
-
-        let alertMapper (reader:RowReader) =
-            let alertType =
-                match reader.stringOrNone "alerttype" with
-                | Some (nameof(IndustryAlert)) -> IndustryAlert (reader.string "industry")
-                | Some (nameof(ScreenerAlert)) -> ScreenerAlert (reader.int "screenerid")
-                | Some (nameof(IndustryScreenerAlert)) -> IndustryScreenerAlert (reader.string "industry", reader.int "screenerid")
-                | Some (nameof(CorporateActionAlert)) -> CorporateActionAlert (reader.string "ticker")
-                | Some (nameof(TickerScreenerAlert)) -> 
-                    TickerScreenerAlert (reader.string "ticker", reader.int "screenerid", reader.boolOrNone "appeared" |> Option.defaultValue true)
-                | _ -> failwith "Unknown alert type"
-            {
-                date = reader.dateTime "date"
-                sentiment = reader.string "sentiment" |> toSentiment
-                description = reader.string "description"
-                strength = reader.decimal "strength"
-                alertType = alertType
-                acknowledged = reader.bool "acknowledged"
-            }
-
-        cnnString
-        |> Sql.connect
-        |> Sql.query sql
-        |> Sql.execute alertMapper
-        
-    let deleteAlert (alert:Alert) =
-        let sql = @"DELETE FROM alerts WHERE identifier = @identifier"
-        
-        cnnString
-        |> Sql.connect
-        |> Sql.query sql
-        |> Sql.parameters ["@identifier", alert.identifier |> Sql.string]
-        |> Sql.executeNonQuery
-    
     let corporateActionTypeConverterToDb (corporateActionType:CorporateActionType) =
         
         match corporateActionType with

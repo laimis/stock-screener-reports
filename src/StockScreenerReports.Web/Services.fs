@@ -113,110 +113,6 @@ type Services(logger:ILogger<Services>) =
         
         runIfTradingDay forced funcToRun
     
-    member _.AlertsRun() =
-        
-        let funcToRun() = task {
-            
-            let screeners = Storage.getScreeners()
-            
-            let industries = Storage.getIndustries()
-            
-            let dateRange = ReportsConfig.dateRangeAsStrings()
-                
-            let screenerDate = dateRange |> snd |> Reports.getScreenerResultsLastKnownDateAsOf |> Utils.convertToDateString
-            let previousScreenerDate = screenerDate |> System.DateTime.Parse |> (fun date -> Utils.subtractDaysToClosestBusinessDay date 1) |> Utils.convertToDateString
-            
-            // load latest screener hits for each screener
-            let screenersWithResults =
-                screeners
-                |> List.map (fun s ->
-                    s, screenerDate |> Reports.getScreenerResults s.id
-                )
-            
-            // load previous day's results for ticker comparison
-            let screenersWithCurrentAndPreviousResults =
-                screeners
-                |> List.map (fun s ->
-                    let currentResults = screenerDate |> Reports.getScreenerResults s.id
-                    let previousResults = previousScreenerDate |> Reports.getScreenerResults s.id
-                    s, currentResults, previousResults
-                )
-                
-            let industrySize = industries |> List.map (fun industry ->
-                let breakdowns = industry |> Reports.getIndustrySMABreakdownsForDateRange SMA20 dateRange 
-                industry, breakdowns[breakdowns.Length - 1].breakdown.total) |> Map.ofList 
-            
-            let screenerAlerts = 
-                IndustryAlertGenerator.screenerAlerts industrySize screenersWithResults
-                |> List.map Storage.saveAlert
-                |> List.sum
-            
-            // Generate ticker-level screener alerts for screeners with the flag enabled
-            let tickerScreenerAlerts =
-                IndustryAlertGenerator.tickerScreenerAlerts screenersWithCurrentAndPreviousResults
-                |> List.map Storage.saveAlert
-                |> List.sum
-            
-            let industriesWithSequences =
-                industries
-                |> List.map (fun industry ->
-                    industry, industry |> Storage.getIndustrySequencesForIndustry)
-                |> Map.ofList
-            
-            // let's load industry sequences and see if there are any recent ones
-            let sequenceAlerts =
-                match ReportsConfig.sequenceAlertsEnabled with
-                | false -> 0
-                | true ->
-                    IndustryAlertGenerator.industrySequenceAlerts (ReportsConfig.now()) industriesWithSequences
-                    |> List.map Storage.saveAlert
-                    |> List.sum
-                
-            // see if there are corporate actions one might take a look at
-            let! corporateActions = ReportsConfig.now() |> Storage.getCorporateActionsForDate
-                
-            let alerts =
-                corporateActions
-                |> List.map (fun (action:CorporateAction) ->
-                    let stockSymbolToLookup =
-                        match action.Type with
-                        | SymbolChange (oldSymbol, _) -> oldSymbol
-                        | _ -> action.Symbol
-                        
-                    let stock = stockSymbolToLookup |> StockTicker.create |> Storage.getStockByTicker
-                    match stock with
-                    | Some stock -> Some (stock, action)
-                    | None -> None
-                )
-                |> List.choose id
-                |> List.map ( fun (stock, action) ->
-                    {
-                          date = action.Date
-                          sentiment = Neutral
-                          description = $"Corporate action for {action.Symbol} - {stock.company}, {action.Type}: {action.Action}"
-                          strength = 0m
-                          alertType = CorporateActionAlert(action.Symbol)
-                          acknowledged = false
-                    }
-                )
-            
-            alerts
-            |> List.map Storage.saveAlert
-            |> ignore
-                    
-            let message = $"Generated {screenerAlerts} industry screener alerts, {tickerScreenerAlerts} ticker screener alerts, {sequenceAlerts} sequence alerts, and {alerts.Length} corporate action alerts"
-            
-            logger.LogInformation(message)
-            
-            let status = Success
-            
-            Storage.saveJobStatus AlertsJob (ReportsConfig.nowUtcNow()) status message |> ignore
-            
-            return status
-        }
-        
-        runIfTradingDay false funcToRun
-
     member _.CountriesRun() =
         
         let funcToRun () = task {
@@ -345,7 +241,6 @@ type Services(logger:ILogger<Services>) =
                 let! _ = this.TrendsRun()
                 let! _ = this.CountriesRun()
                 let! _ = this.CorporateActionsRun false
-                let! _ = this.AlertsRun()
                 
                 logger.LogInformation("Finished full run")
         with

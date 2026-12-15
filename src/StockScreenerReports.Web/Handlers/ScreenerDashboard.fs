@@ -13,7 +13,6 @@ module ScreenerDashboard =
         {
             name: string
             url: string
-            generateTickerAlerts: string
         }
 
     let private generateBreakdowsElementsForDays screenerId dateRange days =
@@ -78,17 +77,6 @@ module ScreenerDashboard =
                         _value screener.url
                     ]
                 ]
-                div [ _class "field" ] [
-                    label [ _class "checkbox" ] [
-                        input [
-                            _type "checkbox"
-                            _name "generateTickerAlerts"
-                            _class "mr-2"
-                            if screener.generateTickerAlerts then _checked
-                        ]
-                        str "Generate alerts for new/removed tickers"
-                    ]
-                ]
                 // submit button
                 input [
                     _type "submit"
@@ -146,7 +134,7 @@ module ScreenerDashboard =
                 let screener = Storage.getScreenerById screenerId
                 match screener with
                 | Some _ ->
-                    Storage.updateScreener screenerId input.name input.url (input.generateTickerAlerts = "on") |> ignore
+                    Storage.updateScreener screenerId input.name input.url |> ignore
                     return! redirectTo false (screenerId |> Links.screenerLink) next ctx
                 | None ->
                     return! (Views.notFound "Screener not found") next ctx

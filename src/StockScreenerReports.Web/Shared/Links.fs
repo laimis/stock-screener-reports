@@ -16,7 +16,6 @@ module Links =
 
     let sortingJsLink = "/scripts/sorting.js"
     let hidingJsLink = "/scripts/hiding.js"
-    let alertsJsLink = "/scripts/alerts.js"
 
     let chartJsDatalabelsLink = "https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"
 
@@ -82,7 +81,6 @@ module Links =
     let trends = "/trends"
     let countries = "/countries"
     let earnings = "/earnings"
-    let alerts = "/alerts"
     let cycles = "/cycles"
     let corporateActions = "/corporateActions"
     let corporateActionsBankruptcy = "/corporateActions/bankruptcy"
@@ -92,7 +90,6 @@ module Links =
     let jobsEarnings = "/jobs/earnings"
     let jobsTrends = "/jobs/trends"
     let jobsCountries = "/jobs/countries"
-    let jobsAlerts = "/jobs/alerts"
     let jobsCorporateActions = "/jobs/corporateActions"
 
     let industryFinvizLink (industryName:string) =
