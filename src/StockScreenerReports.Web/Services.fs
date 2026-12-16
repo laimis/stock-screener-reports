@@ -190,6 +190,8 @@ type Services(logger:ILogger<Services>) =
 
             logger.LogInformation($"Calculating trends")
 
+            Storage.deleteIndustrySequencesStartingOn date |> ignore
+
             let trendsUpdated =
                 industrySmaPairs
                 |> Seq.map (fun (industry, days) -> 

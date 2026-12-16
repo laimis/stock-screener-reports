@@ -397,7 +397,7 @@ module Storage =
         |> Sql.connect
         |> Sql.query @"INSERT INTO industrytrends (industry,date,above,below,streak,direction,change,days)
             VALUES (@industry,date(@date),@above,@below,@streak,@direction,@change,@days)
-            ON CONFLICT (industry,days,date) DO UPDATE SET streak = @streak, direction = @direction, change = @change, days = @days"
+            ON CONFLICT (industry,days,date) DO UPDATE SET above = @above, below = @below, streak = @streak, direction = @direction, change = @change"
         |> Sql.parameters [
             "@industry", industrySmaBreakdown.industry |> Sql.string;
             "@date", industrySmaBreakdown.breakdown.date |> Utils.convertToDateString |> Sql.string;
@@ -652,6 +652,13 @@ module Storage =
         | nameof(Low) -> Low
         | _ -> failwith $"Invalid IndustrySequenceType {s}"
         
+    let deleteIndustrySequencesStartingOn date =
+        cnnString
+        |> Sql.connect
+        |> Sql.query "DELETE FROM industrysequences WHERE startdate = date(@date)"
+        |> Sql.parameters [ "@date", Sql.string date ]
+        |> Sql.executeNonQuery
+
     let saveIndustrySequenceWithPoints (sequence: IndustrySequence) =
         let upsertSequenceSql = @"INSERT INTO industrysequences (industry, sequencetype, startdate, enddate, open)
                                   VALUES (@industry, @sequencetype, @startdate, @enddate, @open)
