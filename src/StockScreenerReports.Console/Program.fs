@@ -50,7 +50,13 @@ let runSequencesMigration() =
 
 let runCyclesMigration() =
     containsArgument "--cycles-migration"
-    
+
+let tryGetArgumentValue name =
+    let args = Environment.GetCommandLineArgs()
+    args
+    |> Array.tryFindIndex (fun arg -> arg = name)
+    |> Option.bind (fun index -> args |> Array.tryItem (index + 1))
+
 let config = readConfig()
 
 updateStatus "Config read"
@@ -86,8 +92,10 @@ match runSequencesMigration() with
     let knownIndustries = Storage.getIndustries()
 
     knownIndustries
-    |> Seq.iter (fun industry -> 
-        
+    |> Seq.iter (fun industry ->
+
+        Storage.deleteIndustrySequences industry |> ignore
+
         industry
         |> Reports.getAllIndustrySMABreakdowns SMA20
         |> TrendsCalculator.calculateSequences
@@ -135,6 +143,16 @@ match runCyclesMigration() with
     
 | false -> ()
         
+match containsArgument "--doubled-tickers-migration" with
+| true ->
+    let window =
+        match tryGetArgumentValue "--since", tryGetArgumentValue "--until" with
+        | Some since, Some until -> Some (DateTime.Parse(since), DateTime.Parse(until).AddDays(1).AddTicks(-1))
+        | _ -> None
+
+    DoubledTickerMigration.run window (containsArgument "--apply")
+| false -> ()
+
 match runTestReports() with
 | true ->
     

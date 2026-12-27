@@ -11,6 +11,18 @@ namespace StockScreenerReports.Core
         let cleanCountry (country:string) =
             nonAlphaRegex.Replace(country, "").ToLower()
 
+        let private companySuffixes =
+            set ["inc"; "incorporated"; "corp"; "corporation"; "co"; "company"; "plc"; "adr"; "ltd"; "limited"; "sa"; "ag"; "nv"; "lp"; "the"]
+
+        let normalizeCompanyName (name:string) =
+            Text.RegularExpressions.Regex.Replace(name.ToLower(), "[^a-z0-9 ]", " ")
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            |> Array.filter (companySuffixes.Contains >> not)
+            |> String.concat " "
+
+        let isSameCompany name1 name2 =
+            normalizeCompanyName name1 = normalizeCompanyName name2
+
         let addDaysToClosestBusinessDay (date:DateTime) days =
             let newDate = date.AddDays(days)
 

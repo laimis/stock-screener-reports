@@ -253,6 +253,58 @@ module Storage =
             ]
         ]
 
+    let getStocksWithDoubledFirstLetterAndResultDates() =
+        let sql = @"SELECT s.id, s.ticker, s.name, s.sector, s.industry, s.country, s.lastmarketcap, s.lastupdated,
+                MIN(r.date) AS firstresultdate, MAX(r.date) AS lastresultdate
+            FROM stocks s
+            LEFT JOIN screenerresults r ON r.stockid = s.id
+            WHERE length(s.ticker) > 1 AND substr(s.ticker, 1, 1) = substr(s.ticker, 2, 1)
+            GROUP BY s.id
+            ORDER BY s.ticker"
+
+        cnnString
+        |> Sql.connect
+        |> Sql.query sql
+        |> Sql.execute (fun reader ->
+            stockMapper reader, reader.dateTimeOrNone "firstresultdate", reader.dateTimeOrNone "lastresultdate"
+        )
+
+    let private moveEarningsQueries (fromTicker:StockTicker.T) (toTicker:StockTicker.T) =
+        let parameters = [[
+            "@fromTicker", fromTicker |> StockTicker.value |> Sql.string
+            "@toTicker", toTicker |> StockTicker.value |> Sql.string
+        ]]
+        [
+            @"DELETE FROM earnings e WHERE e.ticker = @fromTicker
+                AND EXISTS (SELECT 1 FROM earnings o WHERE o.ticker = @toTicker AND o.date = e.date)", parameters
+            "UPDATE earnings SET ticker = @toTicker WHERE ticker = @fromTicker", parameters
+        ]
+
+    let mergeStockInto (target:Stock) (source:Stock) =
+        let stockParameters = [[
+            "@sourceId", Sql.int source.id
+            "@targetId", Sql.int target.id
+        ]]
+
+        cnnString
+        |> Sql.connect
+        |> Sql.executeTransaction ([
+            @"DELETE FROM screenerresults r WHERE r.stockid = @sourceId
+                AND EXISTS (SELECT 1 FROM screenerresults o WHERE o.stockid = @targetId AND o.screenerid = r.screenerid AND o.date = r.date)", stockParameters
+            "UPDATE screenerresults SET stockid = @targetId WHERE stockid = @sourceId", stockParameters
+            "DELETE FROM stocks WHERE id = @sourceId", [["@sourceId", Sql.int source.id]]
+        ] @ moveEarningsQueries source.ticker target.ticker)
+
+    let renameStockTickerWithEarnings (stock:Stock) (newTicker:StockTicker.T) =
+        cnnString
+        |> Sql.connect
+        |> Sql.executeTransaction ([
+            "UPDATE stocks SET ticker = @newTicker WHERE id = @stockId", [[
+                "@newTicker", newTicker |> StockTicker.value |> Sql.string
+                "@stockId", Sql.int stock.id
+            ]]
+        ] @ moveEarningsQueries stock.ticker newTicker)
+
     let private screenerMapper (reader:RowReader) =
         {
             id = reader.int "id";
@@ -652,11 +704,18 @@ module Storage =
         | nameof(Low) -> Low
         | _ -> failwith $"Invalid IndustrySequenceType {s}"
         
-    let deleteIndustrySequencesStartingOn date =
+    let deleteOpenIndustrySequences industry =
         cnnString
         |> Sql.connect
-        |> Sql.query "DELETE FROM industrysequences WHERE startdate = date(@date)"
-        |> Sql.parameters [ "@date", Sql.string date ]
+        |> Sql.query "DELETE FROM industrysequences WHERE industry = @industry AND open = true"
+        |> Sql.parameters [ "@industry", Sql.string industry ]
+        |> Sql.executeNonQuery
+
+    let deleteIndustrySequences industry =
+        cnnString
+        |> Sql.connect
+        |> Sql.query "DELETE FROM industrysequences WHERE industry = @industry"
+        |> Sql.parameters [ "@industry", Sql.string industry ]
         |> Sql.executeNonQuery
 
     let saveIndustrySequenceWithPoints (sequence: IndustrySequence) =

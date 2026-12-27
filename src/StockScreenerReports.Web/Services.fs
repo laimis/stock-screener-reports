@@ -190,8 +190,6 @@ type Services(logger:ILogger<Services>) =
 
             logger.LogInformation($"Calculating trends")
 
-            Storage.deleteIndustrySequencesStartingOn date |> ignore
-
             let trendsUpdated =
                 industrySmaPairs
                 |> Seq.map (fun (industry, days) -> 
@@ -205,8 +203,9 @@ type Services(logger:ILogger<Services>) =
                     
                     // store sequences but only if days is SMA20
                     if days = SMA.SMA20 then
-                        let sequences = breakdowns |> TrendsCalculator.calculateSequences
+                        let sequences = industry |> Reports.getAllIndustrySMABreakdowns SMA20 |> TrendsCalculator.calculateSequences
                         logger.LogInformation($"Saving industry {industry} sequences")
+                        Storage.deleteOpenIndustrySequences industry |> ignore
                         sequences |> List.iter Storage.saveIndustrySequenceWithPoints
                     
                     let cycle = trendAndCycle.cycle

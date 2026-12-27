@@ -23,6 +23,21 @@ type UtilsTests(output:ITestOutputHelper) =
 
         cleaned |> should equal expected
 
+    [<Theory>]
+    [<InlineData("JPMorgan Chase & Co", "JPMorgan Chase & Co.")>]
+    [<InlineData("Bank Of America Corp", "Bank of America Corporation")>]
+    [<InlineData("HSBC Holdings plc ADR", "HSBC Holdings plc")>]
+    [<InlineData("Mitsubishi UFJ Financial Group Inc ADR", "Mitsubishi UFJ Financial Group, Inc.")>]
+    [<InlineData("Wells Fargo & Company", "Wells Fargo & Co")>]
+    let ``isSameCompany matches name variations`` (name1:string) (name2:string) =
+        Utils.isSameCompany name1 name2 |> should equal true
+
+    [<Theory>]
+    [<InlineData("Eli Lilly & Co", "LY Corp")>]
+    [<InlineData("Apple Inc", "Applied Materials Inc")>]
+    let ``isSameCompany rejects different companies`` (name1:string) (name2:string) =
+        Utils.isSameCompany name1 name2 |> should equal false
+
     [<Fact>]
     let ``add business days to Friday should return monday`` () =
 

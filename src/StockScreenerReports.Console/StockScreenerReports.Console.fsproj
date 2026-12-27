@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="IndustryCorrelationPlayground.fs" />
     <Compile Include="IndustryRankingPlayground.fs" />
+    <Compile Include="DoubledTickerMigration.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
