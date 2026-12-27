@@ -160,6 +160,17 @@ type ReportsConfig =
                 DateTime(2026, 9, 7)
                 DateTime(2026, 11, 26)
                 DateTime(2026, 12, 25)
+                DateTime(2027, 1, 1)
+                DateTime(2027, 1, 18)
+                DateTime(2027, 2, 15)
+                DateTime(2027, 3, 26)
+                DateTime(2027, 5, 31)
+                DateTime(2027, 6, 18)
+                DateTime(2027, 7, 5)
+                DateTime(2027, 9, 6)
+                DateTime(2027, 11, 25)
+                DateTime(2027, 12, 24)
+                DateTime(2028, 1, 17)
             ]
         holidays
 

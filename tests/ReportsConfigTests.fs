@@ -19,6 +19,8 @@ type ReportsConfigTests(output:ITestOutputHelper) =
     [<InlineData("2023-04-05")>] // wednesday
     [<InlineData("2023-04-06")>] // thursday
     [<InlineData("2023-03-31")>] // Fruday (prev week)
+    [<InlineData("2026-12-28")>] // monday after the last 2026 holiday
+    [<InlineData("2027-12-27")>] // monday after the last 2027 holiday
     let ``Trading days are weekdays`` dateStr =
         dateStr |> System.DateTime.Parse |> ReportsConfig.isTradingDay |> should be True
 
